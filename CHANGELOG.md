@@ -10,6 +10,11 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [0.15.0](https://github.com/grafctory/core/compare/v0.14.3...HEAD)
 
+### Added
+
+- `@grafctory/core/language` handles localised text: `Localised` types language maps holding one label or several
+  per language, and `localised()` applies a string transformation to every text of such a map, dropping emptied ones
+
 ## [0.14.3](https://github.com/grafctory/core/compare/v0.14.2...v0.14.3) - 2026-11-26
 
 ### Changed

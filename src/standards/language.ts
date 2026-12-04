@@ -15,11 +15,11 @@
  */
 
 /**
- * BCP 47 language tags and RFC 4647 basic language ranges, with language detection from names and web addresses.
+ * BCP 47 language tags and RFC 4647 basic language ranges, with language detection and localised text in language maps.
  *
  * **Language Tags**
  *
- * Confirm that a value carries a well-formed language tag before handing it to an API that expects one:
+ * A value can be checked for a well-formed language tag before it reaches an API that expects one:
  *
  * ```typescript
  * import { isTag } from "@grafctory/core/language";
@@ -31,7 +31,7 @@
  *
  * **Basic Language Ranges**
  *
- * Confirm in the same way that a value carries a well-formed basic language range, wildcard included:
+ * A value can be checked in the same way for a well-formed basic language range, wildcard included:
  *
  * ```typescript
  * import { isTagRange } from "@grafctory/core/language";
@@ -43,7 +43,7 @@
  *
  * **Matching**
  *
- * Select the content whose language answers a request, testing a tag against the ranges a client accepts:
+ * A tag can be tested against the ranges a client accepts, to select the content that answers a request:
  *
  * ```typescript
  * import { matchTag } from "@grafctory/core/language";
@@ -53,7 +53,7 @@
  *
  * **Naming**
  *
- * Present a tag to readers as the name of the language it identifies, in a language they understand:
+ * A tag can be shown to readers as the name of its language, written in a language they understand:
  *
  * ```typescript
  * import { nameTag } from "@grafctory/core/language";
@@ -64,7 +64,7 @@
  *
  * **Identifying**
  *
- * Read the language of records that name it in words rather than in tags, whatever language the name is written in:
+ * A language named in words rather than in a tag can be read as a tag, whatever language the name is written in:
  *
  * ```typescript
  * import { identifyTag } from "@grafctory/core/language";
@@ -75,13 +75,25 @@
  *
  * **Inferring**
  *
- * Tell apart the localised versions of a web page by the language its address states:
+ * The localised versions of a web page can be told apart by the language their address states:
  *
  * ```typescript
  * import { inferTag } from "@grafctory/core/language";
  *
  * inferTag("https://example.org/en/");               // "en"
  * inferTag("https://example.org/page.php?lang=de");  // "de"
+ * ```
+ *
+ * **Language Maps**
+ *
+ * Localised text can be cleaned up in one pass, whether each language carries one label or several:
+ *
+ * ```typescript
+ * import { localised } from "@grafctory/core/language";
+ *
+ * const trimmed = localised(value => value.trim());
+ *
+ * trimmed({ en: " Name ", it: " " });  // { en: "Name" } - emptied languages dropped
  * ```
  *
  * @module
@@ -93,7 +105,6 @@
 
 import { assert, isString, lazy, opt, type Optional, safe, type URLLike } from "../index.js";
 import { immutable } from "../types/values.js";
-
 
 
 /**
@@ -243,6 +254,20 @@ export type Tag = string
  * @see {@link Tag}
  */
 export type TagRange = string
+
+
+/**
+ * Language map holding localised text, one entry per language.
+ *
+ * Entries may target a specific language such as `en-GB`, a broader one such as `en`, or any language through `*`.
+ *
+ * @typeParam T The value each language carries, either a single label or a set of alternative labels
+ */
+export type Localised<T extends string | readonly string[]> = {
+
+	readonly [key: Tag | TagRange]: T
+
+}
 
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -464,6 +489,50 @@ export function inferTag(url: URLLike, languages?: readonly Tag[]): Optional<Tag
 				: undefined;
 
 	}
+
+}
+
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+/**
+ * Creates a function that transforms every text of a {@link Localised} language map.
+ *
+ * The function keeps the shape of the map it is given. A language carrying one text gets one text back, and a language
+ * carrying several gets several back. Texts the mapper empties are dropped, and so are languages left with no text.
+ *
+ * @param mapper The transformation applied to every text of a map, for example a clean-up of stray whitespace
+ *
+ * @returns A function applying `mapper` to every text of the language maps it is given
+ *
+ * @example
+ *
+ * ```typescript
+ * import { localised } from "@grafctory/core/language";
+ *
+ * const upper = localised(value => value.toUpperCase());
+ *
+ * upper({ en: "name", it: "nome" });  // { en: "NAME", it: "NOME" }
+ * upper({ en: ["one", "two"] });      // { en: ["ONE", "TWO"] }
+ * ```
+ */
+export function localised(mapper: (value: string) => string) {
+
+	function localiser(localised: Localised<string>): Localised<string>;
+	function localiser(localised: Localised<readonly string[]>): Localised<readonly string[]>;
+	function localiser(localised: Localised<string | readonly string[]>): Localised<string | readonly string[]> {
+
+		return Object.fromEntries(Object.entries(localised)
+			.map(([tag, value]) => [tag, isString(value)
+				? mapper(value)
+				: value.map(item => mapper(item)).filter(item => item)
+			])
+			.filter(([, value]) => value.length > 0)
+		);
+
+	}
+
+	return localiser;
 
 }
 

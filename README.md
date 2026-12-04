@@ -24,28 +24,28 @@ npm install @grafctory/core
 
 # Usage
 
-| Module                              | Description                                         |
-|-------------------------------------|-----------------------------------------------------|
-| [@grafctory/core][core]              | Core types, guards, and utilities                   |
-| **Built-in Types**                  |                                                     |
-| [@grafctory/core/values][values]     | General-purpose value operations                    |
-| [@grafctory/core/numbers][numbers]   | General-purpose number operations                   |
-| [@grafctory/core/strings][strings]   | General-purpose string operations                   |
-| [@grafctory/core/arrays][arrays]     | General-purpose array operations                    |
-| **Runtime Services**                |                                                     |
-| [@grafctory/core/async][async]       | Asynchronous execution                              |
-| [@grafctory/core/scope][scope]       | Unique value allocation                             |
-| [@grafctory/core/bucket][bucket]     | Bulk content storage                                |
-| **Functional Patterns**             |                                                     |
-| [@grafctory/core/order][order]       | Composable comparison functions                     |
-| [@grafctory/core/trace][trace]       | Composable value validators                         |
-| [@grafctory/core/relay][relay]       | Type-safe discriminated union switching             |
-| [@grafctory/core/state][state]       | Type-safe immutable state management                |
-| **Web Standards**                   |                                                     |
-| [@grafctory/core/resource][resource] | RFC 3987 resource identifiers                       |
-| [@grafctory/core/language][language] | BCP 47 tags, RFC 4647 ranges and language detection |
-| [@grafctory/core/datatype][datatype] | XSD 1.1 datatype identifiers                        |
-| [@grafctory/core/base64][base64]     | RFC 4648 base64 encoders and decoders               |
+| Module                               | Description                                                        |
+|--------------------------------------|--------------------------------------------------------------------|
+| [@grafctory/core][core]              | Core types, guards, and utilities                                  |
+| **Built-in Types**                   |                                                                    |
+| [@grafctory/core/values][values]     | General-purpose value operations                                   |
+| [@grafctory/core/numbers][numbers]   | General-purpose number operations                                  |
+| [@grafctory/core/strings][strings]   | General-purpose string operations                                  |
+| [@grafctory/core/arrays][arrays]     | General-purpose array operations                                   |
+| **Runtime Services**                 |                                                                    |
+| [@grafctory/core/async][async]       | Asynchronous execution                                             |
+| [@grafctory/core/scope][scope]       | Unique value allocation                                            |
+| [@grafctory/core/bucket][bucket]     | Bulk content storage                                               |
+| **Functional Patterns**              |                                                                    |
+| [@grafctory/core/order][order]       | Composable comparison functions                                    |
+| [@grafctory/core/trace][trace]       | Composable value validators                                        |
+| [@grafctory/core/relay][relay]       | Type-safe discriminated union switching                            |
+| [@grafctory/core/state][state]       | Type-safe immutable state management                               |
+| **Web Standards**                    |                                                                    |
+| [@grafctory/core/resource][resource] | RFC 3987 resource identifiers                                      |
+| [@grafctory/core/language][language] | BCP 47 tags, RFC 4647 ranges, language detection and language maps |
+| [@grafctory/core/datatype][datatype] | XSD 1.1 datatype identifiers                                       |
+| [@grafctory/core/base64][base64]     | RFC 4648 base64 encoders and decoders                              |
 
 [core]: https://grafctory.github.io/core/modules.html
 

@@ -15,7 +15,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { identifyTag, inferTag, isTag, isTagRange, matchTag, nameTag } from "./language.js";
+import { identifyTag, inferTag, isTag, isTagRange, localised, matchTag, nameTag } from "./language.js";
 
 
 const tags = {
@@ -486,6 +486,41 @@ describe("inferTag()", () => {
 		expect(inferTag("")).toBeUndefined();
 		expect(inferTag("not a url")).toBeUndefined();
 		expect(inferTag("mailto:user@example.org")).toBeUndefined();
+	});
+
+});
+
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+describe("localised()", () => {
+
+	it("should map every value of a language map, one or several per language", async () => {
+
+		const upper = localised(value => value.toUpperCase());
+
+		expect(upper({ en: "name", it: "nome" })).toEqual({ en: "NAME", it: "NOME" });
+		expect(upper({ en: ["one", "two"] })).toEqual({ en: ["ONE", "TWO"] });
+
+	});
+
+	it("should drop the values mapped to empty strings and the languages left with none", async () => {
+
+		const vowels = localised(value => value.replace(/[^aeiou]/g, ""));
+
+		expect(vowels({ en: "name", it: "ttt" })).toEqual({ en: "ae" });
+		expect(vowels({ en: ["one", "xyz"], it: ["xyz"] })).toEqual({ en: ["oe"] });
+		expect(vowels({ en: ["one"], it: [] })).toEqual({ en: ["oe"] });
+
+	});
+
+	it("should keep language tags and ranges as keys", async () => {
+		expect(localised(value => value)({ "en-GB": "colour", "en": "color", "*": "colour" }))
+			.toEqual({ "en-GB": "colour", "en": "color", "*": "colour" });
+	});
+
+	it("should map an empty map to an empty map", async () => {
+		expect(localised(value => value)({})).toEqual({});
 	});
 
 });
