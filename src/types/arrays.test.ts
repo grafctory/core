@@ -14,10 +14,11 @@
  * limitations under the License.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
 	difference,
 	intersection,
+	intersects,
 	multiple,
 	nonempty,
 	optional,
@@ -105,7 +106,6 @@ describe("some()", () => {
 	});
 
 });
-
 
 describe("unique()", () => {
 
@@ -221,57 +221,80 @@ describe("unique()", () => {
 
 });
 
-describe("union()", () => {
 
-	it("should combine arrays keeping each distinct element", async () => {
+describe("intersects()", () => {
 
-		expect(union([[1, 2], [2, 3], [3, 4]])).toEqual([1, 2, 3, 4]);
+	it("should return true when the arrays share an element", async () => {
 
-	});
-
-	it("should preserve first-seen order across arrays", async () => {
-
-		expect(union([[3, 1], [2, 1], [4, 3]])).toEqual([3, 1, 2, 4]);
+		expect(intersects([[1, 2, 3], [3, 4]])).toBe(true);
 
 	});
 
-	it("should drop duplicates within and across arrays", async () => {
+	it("should return false when the arrays share nothing", async () => {
 
-		expect(union([[1, 1, 2], [2, 2, 3]])).toEqual([1, 2, 3]);
-
-	});
-
-	it("should return the distinct elements of a single array", async () => {
-
-		expect(union([[1, 1, 2, 3, 3]])).toEqual([1, 2, 3]);
+		expect(intersects([[1, 2], [3, 4]])).toBe(false);
 
 	});
 
-	it("should ignore empty arrays", async () => {
+	it("should return true only for an element common to all arrays", async () => {
 
-		expect(union([[], [1, 2], []])).toEqual([1, 2]);
-
-	});
-
-	it("should return an empty array when given no arrays", async () => {
-
-		expect(union([])).toEqual([]);
+		expect(intersects([[1, 2, 3], [2, 3, 4], [3, 4, 5]])).toBe(true);
+		expect(intersects([[1, 2], [2, 3], [3, 1]])).toBe(false);
 
 	});
 
-	it("should return a new array", async () => {
+	it("should return false when any array is empty", async () => {
 
-		const values = [1, 2, 3];
+		expect(intersects([[1, 2], [], [1, 2]])).toBe(false);
 
-		expect(union([values])).not.toBe(values);
+	});
+
+	it("should return true for a single non-empty array", async () => {
+
+		expect(intersects([[1]])).toBe(true);
+
+	});
+
+	it("should return false for a single empty array", async () => {
+
+		expect(intersects([[]])).toBe(false);
+
+	});
+
+	it("should return false when given no arrays", async () => {
+
+		expect(intersects([])).toBe(false);
+
+	});
+
+	it("should agree with a non-empty intersection", async () => {
+
+		const families: readonly (readonly (readonly number[])[])[] = [
+			[],
+			[[]],
+			[[1, 1]],
+			[[1, 2], [2, 1]],
+			[[1, 2], [3, 4]],
+			[[1, 2, 3], [2, 3, 4], [3, 4, 5]],
+			[[1, 2], [2, 3], [3, 1]]
+		];
+
+		expect(families.map(family => intersects(family)))
+			.toEqual(families.map(family => intersection(family).length > 0));
 
 	});
 
 	describe("identity comparison", () => {
 
-		it("should treat NaN as a single element", async () => {
+		it("should match NaN with NaN", async () => {
 
-			expect(union([[NaN], [NaN]])).toEqual([NaN]);
+			expect(intersects([[NaN], [NaN]])).toBe(true);
+
+		});
+
+		it("should match zero with negative zero", async () => {
+
+			expect(intersects([[0], [-0]])).toBe(true);
 
 		});
 
@@ -280,8 +303,8 @@ describe("union()", () => {
 			const uno = { x: 1 };
 			const due = { x: 1 };
 
-			expect(union([[uno], [uno]])).toEqual([uno]);
-			expect(union([[uno], [due]])).toEqual([uno, due]);
+			expect(intersects([[uno], [uno]])).toBe(true);
+			expect(intersects([[uno], [due]])).toBe(false);
 
 		});
 
@@ -289,13 +312,28 @@ describe("union()", () => {
 
 	describe("custom equality", () => {
 
-		it("should merge elements equal under the comparator", async () => {
+		it("should match elements equal under the comparator", async () => {
 
-			const uno = { id: 1 };
-			const dup = { id: 1 };
-			const due = { id: 2 };
+			expect(intersects([[{ id: 1 }, { id: 2 }], [{ id: 2 }, { id: 3 }]], (x, y) => x.id === y.id)).toBe(true);
+			expect(intersects([[{ id: 1 }], [{ id: 3 }]], (x, y) => x.id === y.id)).toBe(false);
 
-			expect(union([[uno], [dup, due]], (x, y) => x.id === y.id)).toEqual([uno, due]);
+		});
+
+		it("should return true only for an element matched in all arrays", async () => {
+
+			const byId = (x: { id: number }, y: { id: number }) => x.id === y.id;
+
+			expect(intersects([[{ id: 1 }, { id: 2 }], [{ id: 2 }], [{ id: 2 }, { id: 3 }]], byId)).toBe(true);
+			expect(intersects([[{ id: 1 }, { id: 2 }], [{ id: 2 }], [{ id: 1 }]], byId)).toBe(false);
+
+		});
+
+		it("should stop at the first common element", async () => {
+
+			const equal = vi.fn((x: number, y: number) => x === y);
+
+			expect(intersects([[1, 2, 3], [1, 2, 3]], equal)).toBe(true);
+			expect(equal).toHaveBeenCalledTimes(1);
 
 		});
 
@@ -305,29 +343,26 @@ describe("union()", () => {
 
 		it("should accept sets as sources", async () => {
 
-			expect(union([new Set([1, 2]), new Set([2, 3])])).toEqual([1, 2, 3]);
+			expect(intersects([new Set([1, 2]), new Set([2, 3])])).toBe(true);
 
 		});
 
 		it("should accept an iterable of sources", async () => {
 
-			expect(union(new Set([[1, 2], [2, 3]]))).toEqual([1, 2, 3]);
+			expect(intersects(new Set([[1, 2], [2, 3]]))).toBe(true);
 
 		});
 
 		it("should accept single-pass iterators at both levels", async () => {
 
-			expect(union(iterate(iterate(1, 2), iterate(2, 3)))).toEqual([1, 2, 3]);
+			expect(intersects(iterate(iterate(1, 2), iterate(2, 3)))).toBe(true);
+			expect(intersects(iterate(iterate(1, 2), iterate(3, 4)))).toBe(false);
 
 		});
 
 		it("should accept single-pass iterators under custom equality", async () => {
 
-			const uno = { id: 1 };
-			const dup = { id: 1 };
-			const due = { id: 2 };
-
-			expect(union(iterate(iterate(uno), iterate(dup, due)), (x, y) => x.id === y.id)).toEqual([uno, due]);
+			expect(intersects(iterate(iterate({ id: 1 }), iterate({ id: 1 })), (x, y) => x.id === y.id)).toBe(true);
 
 		});
 
@@ -452,6 +487,120 @@ describe("intersection()", () => {
 
 			expect(intersection(iterate(iterate(uno, due), iterate(dup2, dup1)), (x, y) => x.id === y.id))
 				.toEqual([uno, due]);
+
+		});
+
+	});
+
+});
+
+describe("union()", () => {
+
+	it("should combine arrays keeping each distinct element", async () => {
+
+		expect(union([[1, 2], [2, 3], [3, 4]])).toEqual([1, 2, 3, 4]);
+
+	});
+
+	it("should preserve first-seen order across arrays", async () => {
+
+		expect(union([[3, 1], [2, 1], [4, 3]])).toEqual([3, 1, 2, 4]);
+
+	});
+
+	it("should drop duplicates within and across arrays", async () => {
+
+		expect(union([[1, 1, 2], [2, 2, 3]])).toEqual([1, 2, 3]);
+
+	});
+
+	it("should return the distinct elements of a single array", async () => {
+
+		expect(union([[1, 1, 2, 3, 3]])).toEqual([1, 2, 3]);
+
+	});
+
+	it("should ignore empty arrays", async () => {
+
+		expect(union([[], [1, 2], []])).toEqual([1, 2]);
+
+	});
+
+	it("should return an empty array when given no arrays", async () => {
+
+		expect(union([])).toEqual([]);
+
+	});
+
+	it("should return a new array", async () => {
+
+		const values = [1, 2, 3];
+
+		expect(union([values])).not.toBe(values);
+
+	});
+
+	describe("identity comparison", () => {
+
+		it("should treat NaN as a single element", async () => {
+
+			expect(union([[NaN], [NaN]])).toEqual([NaN]);
+
+		});
+
+		it("should compare objects by reference", async () => {
+
+			const uno = { x: 1 };
+			const due = { x: 1 };
+
+			expect(union([[uno], [uno]])).toEqual([uno]);
+			expect(union([[uno], [due]])).toEqual([uno, due]);
+
+		});
+
+	});
+
+	describe("custom equality", () => {
+
+		it("should merge elements equal under the comparator", async () => {
+
+			const uno = { id: 1 };
+			const dup = { id: 1 };
+			const due = { id: 2 };
+
+			expect(union([[uno], [dup, due]], (x, y) => x.id === y.id)).toEqual([uno, due]);
+
+		});
+
+	});
+
+	describe("iterable sources", () => {
+
+		it("should accept sets as sources", async () => {
+
+			expect(union([new Set([1, 2]), new Set([2, 3])])).toEqual([1, 2, 3]);
+
+		});
+
+		it("should accept an iterable of sources", async () => {
+
+			expect(union(new Set([[1, 2], [2, 3]]))).toEqual([1, 2, 3]);
+
+		});
+
+		it("should accept single-pass iterators at both levels", async () => {
+
+			expect(union(iterate(iterate(1, 2), iterate(2, 3)))).toEqual([1, 2, 3]);
+
+		});
+
+		it("should accept single-pass iterators under custom equality", async () => {
+
+			const uno = { id: 1 };
+			const dup = { id: 1 };
+			const due = { id: 2 };
+
+			expect(union(iterate(iterate(uno), iterate(dup, due)), (x, y) => x.id === y.id)).toEqual([uno, due]);
 
 		});
 

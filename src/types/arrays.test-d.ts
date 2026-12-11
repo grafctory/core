@@ -15,7 +15,7 @@
  */
 
 import { describe, expectTypeOf, it } from "vitest";
-import { difference, intersection, nonempty, type Some, some, union, unique } from "./arrays.js";
+import { difference, intersection, intersects, nonempty, type Some, some, union, unique } from "./arrays.js";
 
 
 function* iterate<T>(...values: T[]): Generator<T> {
@@ -69,7 +69,6 @@ describe("some()", () => {
 
 });
 
-
 describe("unique()", () => {
 
 	it("should infer the element type from any collection", async () => {
@@ -103,40 +102,30 @@ describe("unique()", () => {
 
 });
 
-describe("union()", () => {
 
-	it("should infer the element type from any collection", async () => {
+describe("intersects()", () => {
 
-		expectTypeOf(union([[1, 2], [2, 3]])).toEqualTypeOf<readonly number[]>();
-		expectTypeOf(union([new Set([1, 2])])).toEqualTypeOf<readonly number[]>();
-		expectTypeOf(union(iterate(iterate(1, 2)))).toEqualTypeOf<readonly number[]>();
+	it("should return a boolean for any collection", async () => {
+
+		expectTypeOf(intersects([[1, 2], [2, 3]])).toEqualTypeOf<boolean>();
+		expectTypeOf(intersects([new Set([1, 2]), [2, 3]])).toEqualTypeOf<boolean>();
+		expectTypeOf(intersects(iterate(iterate(1, 2)))).toEqualTypeOf<boolean>();
+		expectTypeOf(intersects([iterate(1, 2), iterate(2, 3)])).toEqualTypeOf<boolean>();
 
 	});
 
-	it("should infer the element type from declared array collections", async () => {
+	it("should accept declared array collections", async () => {
 
 		const mutable: number[] = [1, 2];
 		const immutable: readonly number[] = [2, 3];
 
-		expectTypeOf(union([mutable, immutable])).toEqualTypeOf<readonly number[]>();
-
-	});
-
-	it("should infer the element type from generator collections", async () => {
-
-		expectTypeOf(union([iterate(1, 2), iterate(2, 3)])).toEqualTypeOf<readonly number[]>();
-
-	});
-
-	it("should infer a shared element type from mixed collections", async () => {
-
-		expectTypeOf(union([[1, 2], new Set([3])])).toEqualTypeOf<readonly number[]>();
+		expectTypeOf(intersects([mutable, immutable])).toEqualTypeOf<boolean>();
 
 	});
 
 	it("should type the comparator on the element type", async () => {
 
-		union(iterate(iterate({ id: 1 })), (x, y) => {
+		intersects(iterate(iterate({ id: 1 })), (x, y) => {
 
 			expectTypeOf(x).toEqualTypeOf<{ id: number }>();
 			expectTypeOf(y).toEqualTypeOf<{ id: number }>();
@@ -150,7 +139,7 @@ describe("union()", () => {
 	it("should reject a collection of non-collections", async () => {
 
 		// @ts-expect-error — a number is not a collection
-		union([1, 2]);
+		intersects([1, 2]);
 
 	});
 
@@ -209,6 +198,59 @@ describe("intersection()", () => {
 
 });
 
+describe("union()", () => {
+
+	it("should infer the element type from any collection", async () => {
+
+		expectTypeOf(union([[1, 2], [2, 3]])).toEqualTypeOf<readonly number[]>();
+		expectTypeOf(union([new Set([1, 2])])).toEqualTypeOf<readonly number[]>();
+		expectTypeOf(union(iterate(iterate(1, 2)))).toEqualTypeOf<readonly number[]>();
+
+	});
+
+	it("should infer the element type from declared array collections", async () => {
+
+		const mutable: number[] = [1, 2];
+		const immutable: readonly number[] = [2, 3];
+
+		expectTypeOf(union([mutable, immutable])).toEqualTypeOf<readonly number[]>();
+
+	});
+
+	it("should infer the element type from generator collections", async () => {
+
+		expectTypeOf(union([iterate(1, 2), iterate(2, 3)])).toEqualTypeOf<readonly number[]>();
+
+	});
+
+	it("should infer a shared element type from mixed collections", async () => {
+
+		expectTypeOf(union([[1, 2], new Set([3])])).toEqualTypeOf<readonly number[]>();
+
+	});
+
+	it("should type the comparator on the element type", async () => {
+
+		union(iterate(iterate({ id: 1 })), (x, y) => {
+
+			expectTypeOf(x).toEqualTypeOf<{ id: number }>();
+			expectTypeOf(y).toEqualTypeOf<{ id: number }>();
+
+			return true;
+
+		});
+
+	});
+
+	it("should reject a collection of non-collections", async () => {
+
+		// @ts-expect-error — a number is not a collection
+		union([1, 2]);
+
+	});
+
+});
+
 describe("difference()", () => {
 
 	it("should infer the element type from any collection", async () => {
@@ -261,6 +303,7 @@ describe("difference()", () => {
 	});
 
 });
+
 
 describe("nonempty()", () => {
 

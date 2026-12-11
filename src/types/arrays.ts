@@ -41,23 +41,34 @@
  * unique(new Set([1, 2]));      // [1, 2]
  * ```
  *
+ * **Testing for Common Elements**
+ *
+ * Check if some element is common to all the given collections, without building their intersection:
+ *
+ * ```typescript
+ * import { intersects } from '@grafctory/core/arrays';
+ *
+ * intersects([[1, 2, 3], [3, 4]]);      // true
+ * intersects([[1, 2], [2, 3], [3, 4]]); // false
+ * ```
+ *
  * **Combining Collections**
  *
- * Merge several collections into their union, narrow them to their shared intersection, or subtract the later ones
- * from the first, deduplicating in every case:
+ * Narrow several collections to the elements they all share, merge them into their union, or subtract the later ones
+ * from the first, always keeping a single copy of each distinct element in the result:
  *
  * ```typescript
  * import { difference, intersection, union } from '@grafctory/core/arrays';
  *
- * union([[1, 2], [2, 3]]);              // [1, 2, 3]
  * intersection([[1, 2, 3], [2, 3, 4]]); // [2, 3]
+ * union([[1, 2], [2, 3]]);              // [1, 2, 3]
  * difference([[1, 2, 3], [2, 3, 4]]);   // [1]
  * ```
  *
  * **Expecting a Cardinality**
  *
- * Reduce an optional, single or multi-valued input to the number of values a call site expects, failing at the
- * boundary when the input doesn't match:
+ * Reduce an optional, single or multi-valued input to the number of values a call site expects. An input holding any
+ * other number of values fails at the call site with a `TypeError`, before it reaches the code relying on that count:
  *
  * ```typescript
  * import { multiple, nonempty, optional, required } from '@grafctory/core/arrays';
@@ -111,12 +122,12 @@ export type Many<T> =
  * Normalises a {@link Some} value into an array.
  *
  * Coerces an optional or single-or-many value into a uniform array, so callers accepting flexible input can iterate
- * over the result without branching on its shape.
+ * over the result without first checking whether they received nothing, a single value or a collection.
  *
  * @typeParam T The type of the contained values
  *
- * @param values The value to normalise: `undefined`, a single `T`, or a collection of `T` drawn from exactly once,
- *     so single-pass iterators are safe to pass
+ * @param values The value to normalise, either `undefined`, a single `T` or a collection of `T`; a collection is drawn
+ *     from exactly once, so single-pass iterators such as generators are safe to pass
  *
  * @returns An array holding the given values: empty if `values` is `undefined`, a single-element array if `values` is a
  *     bare `T`, `values` itself if it is already an array, or its elements collected in iteration order otherwise
@@ -147,11 +158,9 @@ export function some<T>(values: Some<T>): readonly T[] {
  * @typeParam T The type of the contained values
  *
  * @param values The values to deduplicate; drawn from exactly once, so single-pass iterators are safe to pass
- * @param equal An optional custom equality function for comparing values; without it, values are compared by `Set`
- *     identity (`SameValueZero`)
+ * @param equal An optional equality function for comparing values; defaults to `Set` identity (`SameValueZero`)
  *
- * @returns A new array holding the first occurrence of each unique value from `values`, preserving their original
- *     order
+ * @returns A new array holding the first occurrence of each unique value from `values`, in their original order
  */
 export function unique<T>(values: Iterable<T>, equal?: (x: T, y: T) => boolean): readonly T[] {
 
@@ -172,47 +181,61 @@ export function unique<T>(values: Iterable<T>, equal?: (x: T, y: T) => boolean):
 }
 
 
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
 /**
- * Combines collections into their set union.
+ * Checks if some element is common to all the given collections.
  *
- * Flattens the given collections and keeps each distinct element once, in first-seen order, so several sources combine
- * into a single list without duplicates. Without a comparator, elements are compared by identity the way a `Set` does
- * (`SameValueZero`) in a single pass; pass `equal` to merge by a custom relation instead, at the cost of a scan over
- * the earlier elements for each element.
+ * Gives the same answer as testing whether {@link intersection} returns a non-empty array. It stops at the first common
+ * element, so it never builds the whole intersection. Given no collections, the result is false. Given a single
+ * collection, the result is true whenever that collection holds at least one element.
  *
  * @typeParam T The element type of the collections
  *
- * @param values The collections to combine; each is drawn from exactly once, so single-pass iterators are safe to pass
- * @param equal An optional custom equality function for comparing elements; without it, elements are compared by `Set`
- *     identity (`SameValueZero`)
+ * @param values The collections to test; each is drawn from at most once, so single-pass iterators are safe to pass
+ * @param equal An optional equality function for comparing elements; defaults to `Set` identity (`SameValueZero`)
  *
- * @returns A new array holding every distinct element drawn from `values`, in first-seen order
+ * @returns True if at least one element is common to all of `values`; false otherwise
  *
- * @see {@link intersection} for the dual, keeping only the elements common to every collection
+ * @see {@link intersection} for the elements themselves
  */
-export function union<T>(values: Iterable<Many<T>>, equal?: (x: T, y: T) => boolean): readonly T[] {
+export function intersects<T>(values: Iterable<Many<T>>, equal?: (x: T, y: T) => boolean): boolean {
 
-	return unique([...values].flatMap(collection => [...collection]), equal);
+	const [first, ...rest] = values;
+
+	if ( first === undefined ) {
+
+		return false;
+
+	} else if ( equal === undefined ) {
+
+		const others = rest.map(collection => new Set(collection));
+
+		return [...first].some(value => others.every(other => other.has(value)));
+
+	} else {
+
+		const others = rest.map(collection => [...collection]);
+
+		return [...first].some(value => others.every(other => other.some(item => equal(value, item))));
+
+	}
 
 }
+
 
 /**
  * Reduces collections to their set intersection.
  *
- * Keeps each element present in every one of the given collections, once, in the order it first appears in the first
- * collection, so several sources narrow to the elements they share without duplicates. Without a comparator, elements
- * are compared by identity the way a `Set` does (`SameValueZero`); pass `equal` to intersect by a custom relation
- * instead. Given no collections, the result is empty.
+ * Narrows several collections to the elements they all share, keeping a single copy of each. Without a comparator,
+ * elements are compared by identity the way a `Set` does (`SameValueZero`). Given no collections, the result is empty.
  *
  * @typeParam T The element type of the collections
  *
- * @param values The collections to intersect; each is drawn from at most once, so single-pass iterators are safe to
- *     pass
- * @param equal An optional custom equality function for comparing elements; without it, elements are compared by `Set`
- *     identity (`SameValueZero`)
+ * @param values The collections to intersect; each is drawn from at most once, so single-pass iterators are safe
+ * @param equal An optional equality function for comparing elements; defaults to `Set` identity (`SameValueZero`)
  *
- * @returns A new array holding every element common to all of `values`, in the order they first appear in the first
- *     collection
+ * @returns A new array of the elements common to all of `values`, in the order they appear in the first collection
  *
  * @see {@link union} for the dual, combining the elements of every collection
  */
@@ -263,22 +286,41 @@ export function intersection<T>(values: Iterable<Many<T>>, equal?: (x: T, y: T) 
 }
 
 /**
- * Reduces collections to their set difference.
+ * Combines collections into their set union.
  *
- * Keeps each element of the first collection absent from every other collection, once, in the order it first appears,
- * so a base list is narrowed by any number of exclusion lists without duplicates. Without a comparator, elements are
- * compared by identity the way a `Set` does (`SameValueZero`); pass `equal` to subtract by a custom relation instead.
- * Given no collections, the result is empty; given a single collection, the result holds its distinct elements.
+ * Merges several collections into a single list, keeping a single copy of each distinct element. Without a comparator,
+ * elements are compared by identity the way a `Set` does (`SameValueZero`), in a single pass. A custom `equal` relation
+ * instead checks each element against all the earlier ones, so its cost grows quickly with the size of the input.
  *
  * @typeParam T The element type of the collections
  *
- * @param values The collections to subtract: the first supplies the candidate elements, the others the elements to
- *     remove; each is drawn from at most once, so single-pass iterators are safe to pass
- * @param equal An optional custom equality function for comparing elements; without it, elements are compared by `Set`
- *     identity (`SameValueZero`)
+ * @param values The collections to combine; each is drawn from exactly once, so single-pass iterators are safe to pass
+ * @param equal An optional equality function for comparing elements; defaults to `Set` identity (`SameValueZero`)
  *
- * @returns A new array holding every element of the first collection missing from all the others, in the order they
- *     first appear in that collection
+ * @returns A new array holding every distinct element drawn from `values`, in first-seen order
+ *
+ * @see {@link intersection} for the dual, keeping only the elements common to every collection
+ */
+export function union<T>(values: Iterable<Many<T>>, equal?: (x: T, y: T) => boolean): readonly T[] {
+
+	return unique([...values].flatMap(collection => [...collection]), equal);
+
+}
+
+/**
+ * Reduces collections to their set difference.
+ *
+ * Removes from the first collection every element found in any of the others, keeping a single copy of each remaining
+ * element. Without a comparator, elements are compared by identity the way a `Set` does (`SameValueZero`). Given no
+ * collections, the result is empty. Given a single collection, the result holds its distinct elements.
+ *
+ * @typeParam T The element type of the collections
+ *
+ * @param values The first collection, followed by the collections whose elements are removed from it; each is drawn
+ *     from at most once, so single-pass iterators such as generators are safe to pass
+ * @param equal An optional equality function for comparing elements; defaults to `Set` identity (`SameValueZero`)
+ *
+ * @returns A new array of the elements of the first collection missing from all the others, in their original order
  */
 export function difference<T>(values: Iterable<Many<T>>, equal?: (x: T, y: T) => boolean): readonly T[] {
 
@@ -326,6 +368,8 @@ export function difference<T>(values: Iterable<Many<T>>, equal?: (x: T, y: T) =>
 
 }
 
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 /**
  * Reduces a {@link Some} value to the single value it must hold.

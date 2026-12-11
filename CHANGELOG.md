@@ -10,6 +10,11 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [0.16.0](https://github.com/grafctory/core/compare/v0.15.0...HEAD)
 
+### Added
+
+- `intersects()` in `@grafctory/core/arrays` checks if some element is common to all the given collections. It stops at
+  the first such element, so callers no longer build a whole intersection only to test it for emptiness.
+
 ## [0.15.0](https://github.com/grafctory/core/compare/v0.14.3...v0.15.0) - 2026-12-04
 
 ### Added
