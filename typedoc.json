@@ -1,11 +1,12 @@
 {
   "tsconfig": "./tsconfig.build.json",
+  "hostedBaseUrl": "https://grafctory.github.io/core/",
   "includeVersion": true,
   "excludeExternals": true,
+  "sortEntryPoints": false,
   "sort": [
     "source-order"
   ],
-  "sortEntryPoints": false,
   "categorizeByGroup": true,
   "groupOrder": [
     "Variables",
@@ -14,9 +15,6 @@
     "*"
   ],
   "useFirstParagraphOfCommentAsSummary": true,
-  "favicon": "https://www.metreeca.com/200.svg",
-  "sourceLinkExternal": true,
-  "markdownLinkExternal": true,
   "externalSymbolLinkMappings": {
     "global": {
       "DOMException": "https://developer.mozilla.org/docs/Web/API/DOMException",
@@ -29,11 +27,31 @@
       "URL": "https://developer.mozilla.org/docs/Web/API/URL"
     },
     "typescript": {
+      "ArrayBuffer": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/ArrayBuffer",
+      "Date": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date",
       "Error": "https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Error",
+      "Intl.CollatorOptions": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/Collator/Collator#options",
+      "Intl.LocalesArgument": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl#locales_argument",
+      "IteratorResult": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Iteration_protocols#the_iterator_protocol",
+      "Promise": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise",
+      "PropertyKey": "https://www.typescriptlang.org/docs/handbook/2/keyof-types.html",
       "RangeError": "https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/RangeError",
-      "URL": "https://developer.mozilla.org/docs/Web/API/URL"
+      "ReadableStream": "https://developer.mozilla.org/en-US/docs/Web/API/ReadableStream",
+      "ReadonlyMap": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map",
+      "ReadonlySet": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Set",
+      "RegExp": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/RegExp",
+      "Symbol": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Symbol",
+      "TemplateStringsArray": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Template_literals#tagged_templates",
+      "Uint8Array": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Uint8Array",
+      "URL": "https://developer.mozilla.org/docs/Web/API/URL",
+      "WeakKey": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/WeakMap#description",
+      "WeakMap": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/WeakMap",
+      "WeakSet": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/WeakSet"
     }
   },
+  "favicon": "https://www.metreeca.com/200.svg",
+  "sourceLinkExternal": true,
+  "markdownLinkExternal": true,
   "navigationLinks": {
     "GitHub": "https://github.com/grafctory/core"
   },
